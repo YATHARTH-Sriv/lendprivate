@@ -155,21 +155,6 @@ pub fn liquidate_encrypted_callback(
         _ => return Err(ErrorCode::AbortedComputation.into()),
     };
 
-    // Output structure after .reveal() changes:
-    // field_0: u64 - liquidation_allowed (PLAINTEXT - revealed)
-    // field_1: u64 - collateral_to_seize (PLAINTEXT - revealed)  
-    // field_2: u64 - debt_to_repay (PLAINTEXT - revealed)
-    // field_3: encrypted struct with 9 ciphertexts:
-    //   [0] new_user_collateral
-    //   [1] new_user_collateral_shares
-    //   [2] new_user_borrowed
-    //   [3] new_user_borrowed_shares
-    //   [4] new_total_deposits
-    //   [5] new_total_deposit_shares
-    //   [6] new_total_borrowed
-    //   [7] new_total_borrowed_shares
-    //   [8] new_health_factor
-
     let liquidation_allowed = result.field_0;
     let collateral_to_seize = result.field_1;
     let debt_to_repay = result.field_2;
@@ -202,18 +187,6 @@ pub fn liquidate_encrypted_callback(
     borrowed_bank.total_borrowed_shares = encrypted_state.ciphertexts[7]; // new_total_borrowed_shares
     borrowed_bank.last_updated = Clock::get()?.unix_timestamp;
 
-    // NOTE: Token transfers for liquidation
-    // The plaintext amounts (collateral_to_seize, debt_to_repay) are now available.
-    // However, token transfers in the callback require additional architecture:
-    // - Liquidator paying debt requires their signature (not available in callback)
-    // - Bank transferring collateral requires PDA signing with bump
-    // 
-    // For production, implement either:
-    // 1. A two-phase liquidation: first commit, then execute transfers
-    // 2. Pre-authorized token delegation before calling liquidate
-    //
-    // The plaintext amounts are emitted in the event for off-chain tracking
-    // and potential manual settlement.
 
     emit!(LiquidateEvent {
         liquidation_allowed,

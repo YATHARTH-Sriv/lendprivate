@@ -82,7 +82,6 @@ pub fn borrow_usdc_encrypted(
         Argument::EncryptedU64(total_borrowed_shares_ciphertext),
     ];
 
-    // Pass token accounts to callback for transfer after LTV validation
     queue_computation(
         ctx.accounts,
         computation_offset,
@@ -117,10 +116,6 @@ pub fn borrow_usdc_encrypted(
         1,
     )?;
 
-    // NOTE: Token transfer moved to callback - happens AFTER LTV validation in MXE
-    // The callback will receive the revealed borrow_allowed and actual_borrow_amount
-    // and only transfer if borrow was approved
-
     Ok(())
 }
 
@@ -132,16 +127,6 @@ pub fn borrow_encrypted_callback(
         ComputationOutputs::Success(BorrowEncryptedOutput { field_0 }) => field_0,
         _ => return Err(ErrorCode::AbortedComputation.into()),
     };
-
-    // New output structure with revealed values:
-    // field_0: u64 - borrow_allowed (PLAINTEXT - 1 if allowed, 0 if LTV exceeded)
-    // field_1: u64 - actual_borrow_amount (PLAINTEXT - amount to transfer, 0 if not allowed)
-    // field_2: encrypted struct with 5 ciphertexts:
-    //   [0] new_user_borrowed
-    //   [1] new_user_borrowed_shares
-    //   [2] new_total_borrowed
-    //   [3] new_total_borrowed_shares
-    //   [4] health_factor
 
     let borrow_allowed = result.field_0;
     let actual_borrow_amount = result.field_1;
@@ -174,8 +159,6 @@ pub fn borrow_encrypted_callback(
     user.health_factor = encrypted_state.ciphertexts[4];
     user.last_updated = Clock::get()?.unix_timestamp;
 
-    // Transfer tokens from bank to user using revealed amount
-    // The transfer only happens if borrow was allowed (LTV check passed)
     if actual_borrow_amount > 0 {
         // Get mint key for PDA seeds
         let mint_key = ctx.accounts.mint.key();
@@ -191,11 +174,8 @@ pub fn borrow_encrypted_callback(
             mint_key.as_ref(),
             &[bump],
         ]];
-
-        // Get decimals from mint account data
-        // The mint is passed as AccountInfo, so we need to deserialize
         let mint_data = ctx.accounts.mint.try_borrow_data()?;
-        let decimals = mint_data[44]; // Decimals is at offset 44 in SPL Token mint
+        let decimals = mint_data[44]; 
 
         let transfer_accounts = TransferChecked {
             from: ctx.accounts.bank_token_account.to_account_info(),

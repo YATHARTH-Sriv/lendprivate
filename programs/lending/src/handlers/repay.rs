@@ -72,12 +72,8 @@ pub fn repay_usdc_encrypted(
     let collateral_price = usdc_price_data.price.unsigned_abs();
     let borrow_asset_price = sol_price_data.price.unsigned_abs();
 
-    // Record the PDA bump so Arcium can sign when queueing the computation
     ctx.accounts.sign_pda_account.bump = ctx.bumps.sign_pda_account;
 
-    // Build args in the order the circuit expects:
-    // repay_encrypted(repay_amount, collateral_price, borrow_asset_price, input_ctxt: Enc<Shared, RepayStateInput>)
-    // RepayStateInput { user_borrowed, user_borrowed_shares, total_borrowed, total_borrowed_shares, user_deposited_collateral }
     let args = vec![
         Argument::PlaintextU64(amount),                                      // repay_amount
         Argument::PlaintextU64(collateral_price),                            // collateral_price

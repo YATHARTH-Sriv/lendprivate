@@ -5,9 +5,6 @@ use std::str::FromStr;
 pub const COMP_DEF_OFFSET_ADD_TOGETHER: u32 = comp_def_offset("add_together");
 pub const COMP_DEF_OFFSET_DEPOSIT_ENCRYPTED: u32 = comp_def_offset("deposit_encrypted");
 pub const COMP_DEF_OFFSET_WITHDRAW_ENCRYPTED: u32 = comp_def_offset("withdraw_encrypted");
-
-// Wrapped SOL mint address (same on mainnet, devnet, and localnet)
-// Using lazy_static or declaring in a function since const Pubkey::from_str isn't available
 pub fn wsol_mint() -> Pubkey {
     Pubkey::from_str("So11111111111111111111111111111111111111112").unwrap()
 }

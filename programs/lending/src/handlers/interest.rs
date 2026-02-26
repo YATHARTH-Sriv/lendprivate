@@ -23,15 +23,6 @@ pub fn init_accrue_interest_comp_def(ctx: Context<InitAccrueInterestCompDef>) ->
     Ok(())
 }
 
-/// Accrue interest on a user's borrowed position
-/// 
-/// This function calculates interest on encrypted borrowed amounts inside the MXE,
-/// ensuring that the actual debt values remain private while still allowing
-/// interest to accrue over time.
-/// 
-/// The interest calculation uses:
-/// - interest_rate_bps: Annual rate in basis points (e.g., 500 = 5% APR)
-/// - time_elapsed: Seconds since last accrual (calculated from last_updated timestamp)
 pub fn accrue_interest_encrypted(
     ctx: Context<AccrueInterestEncrypted>,
     computation_offset: u64,
@@ -58,17 +49,10 @@ pub fn accrue_interest_encrypted(
         0
     };
 
-    // Get prices for health factor calculation
-    // For simplicity, we use 1:1 pricing here. In production, use Pyth oracle.
-    // TODO: Add Pyth price feed integration like borrow/repay
     let collateral_price: u64 = 1_000_000; // $1 with 6 decimals
     let borrow_asset_price: u64 = 1_000_000; // $1 with 6 decimals
-
-    // Record the PDA bump so Arcium can sign when queueing the computation
     ctx.accounts.sign_pda_account.bump = ctx.bumps.sign_pda_account;
 
-    // Build args in the order the circuit expects:
-    // accrue_interest_encrypted(interest_rate_bps, time_elapsed_seconds, collateral_price, borrow_asset_price, input_ctxt)
     let args = vec![
         Argument::PlaintextU64(interest_rate_bps),
         Argument::PlaintextU64(time_elapsed_seconds),
@@ -113,14 +97,6 @@ pub fn accrue_interest_encrypted_callback(
         ComputationOutputs::Success(AccrueInterestEncryptedOutput { field_0 }) => field_0,
         _ => return Err(ErrorCode::AbortedComputation.into()),
     };
-
-    // Output indices based on AccrueInterestOutput struct order:
-    // 0: new_total_borrowed
-    // 1: new_total_borrowed_shares
-    // 2: new_user_borrowed
-    // 3: new_user_borrowed_shares
-    // 4: new_health_factor
-    // 5: interest_accrued
 
     let bank = &mut ctx.accounts.bank;
     let user = &mut ctx.accounts.user_account;

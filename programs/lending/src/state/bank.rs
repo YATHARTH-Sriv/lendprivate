@@ -10,7 +10,6 @@ pub struct Bank{
     pub mint_address: Pubkey,
     /// Current number of tokens in the bank ( Should BE Encrypted Right)
     pub total_deposits: [u8;32],
-    // /// Current number of deposit shares in the bank
     // pub total_deposit_shares: u64,
     /// Current number of deposit shares in the bank ( Should Be Encrypted Right)
     pub total_deposit_shares: [u8;32],
@@ -18,7 +17,6 @@ pub struct Bank{
     // pub total_borrowed: u64,
     // Current number of borrowed tokens in the bank ( Should Be Encrypted Right)
     pub total_borrowed: [u8;32],
-    // /// Current number of borrowed shares in the bank 
     // pub total_borrowed_shares: u64,
     /// Current number of borrowed shares in the bank ( Should Be Encrypted Right)
     pub total_borrowed_shares: [u8;32],
